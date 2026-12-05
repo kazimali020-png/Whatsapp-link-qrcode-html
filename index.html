@@ -1,0 +1,753 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Link, QR Code & Digital Business Card Maker | UKS Academy SaaS</title>
+    <meta name="description" content="Generate custom WhatsApp click-to-chat links, download high-resolution QR codes, and build shareable Digital Business Cards (vCard) with UKS Academy.">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Deterministic Client-Side QR Code Generator -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+
+        @media print {
+            body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+            .no-print { display: none !important; }
+            #card-print-zone {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                margin: 0 auto !important;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 15mm;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 antialiased min-h-screen flex flex-col">
+
+    <!-- ========================================================== -->
+    <!-- TOP SAAS HEADER                                            -->
+    <!-- ========================================================== -->
+    <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+            <!-- UKS Academy Brand Identity -->
+            <div class="flex items-center gap-3 min-w-0">
+                <a href="https://www.uksacademy.com" class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-extrabold shadow-xs shrink-0" title="UKS Academy Home">
+                    <i data-lucide="qr-code" class="w-5 h-5"></i>
+                </a>
+                <div class="truncate">
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-base sm:text-lg text-slate-900 tracking-tight truncate">UKS Academy</span>
+                        <span class="hidden sm:inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">Growth &amp; Identity SaaS</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 truncate">WhatsApp Link Builder, Custom QR Studio &amp; Digital Business Card (vCard)</p>
+                </div>
+            </div>
+
+            <!-- Plan & Quick Action -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="openPlanModal()" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition-all">
+                    <span id="plan-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span id="plan-label">Free Plan (3 Cards)</span>
+                </button>
+
+                <button type="button" onclick="downloadVCardFile()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition-all">
+                    <i data-lucide="contact" class="w-4 h-4"></i>
+                    <span>Save .VCF Contact</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 3-in-1 Studio Navigation Bar -->
+        <div class="bg-slate-50 border-t border-slate-200 px-4 py-2">
+            <div class="max-w-7xl mx-auto flex items-center justify-between gap-2 overflow-x-auto">
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="switchStudioMode('whatsapp')" id="mode-tab-whatsapp" class="px-3.5 py-1.5 rounded-lg bg-white text-teal-700 shadow-xs text-xs font-bold flex items-center gap-1.5 whitespace-nowrap">
+                        <i data-lucide="message-square-plus" class="w-3.5 h-3.5"></i>
+                        <span>1. WhatsApp Link &amp; QR</span>
+                    </button>
+                    <button type="button" onclick="switchStudioMode('vcard')" id="mode-tab-vcard" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap">
+                        <i data-lucide="id-card" class="w-3.5 h-3.5"></i>
+                        <span>2. Digital Business Card</span>
+                    </button>
+                    <button type="button" onclick="switchStudioMode('saved')" id="mode-tab-saved" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap">
+                        <i data-lucide="folder-heart" class="w-3.5 h-3.5"></i>
+                        <span>3. Saved Cards &amp; Links</span>
+                        <span id="saved-cards-badge" class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-slate-200 text-slate-700">0</span>
+                    </button>
+                </div>
+
+                <button type="button" onclick="saveCurrentCardProfile()" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">
+                    + Save Profile
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================== -->
+    <!-- MAIN SPLIT-SCREEN STUDIO                                   -->
+    <!-- ========================================================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- ====================================================== -->
+        <!-- LEFT PANEL: WHATSAPP LINK, VCARD & QR CUSTOMIZER        -->
+        <!-- ====================================================== -->
+        <div class="no-print lg:col-span-5 space-y-5">
+
+            <!-- MODE 1: WHATSAPP CLICK-TO-CHAT LINK GENERATOR -->
+            <div id="panel-whatsapp" class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+                <div class="border-b border-slate-100 pb-3">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-teal-600">Instant Lead &amp; Support Link</span>
+                    <h2 class="font-extrabold text-base text-slate-900 mt-0.5">WhatsApp Link Builder</h2>
+                    <p class="text-xs text-slate-500">Enter phone number with country code and pre-filled message.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp Number (With Country Code) *</label>
+                    <input type="text" id="wa-phone" oninput="syncAllOutputs()" placeholder="e.g., 923004645751 or 971501234567" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono font-bold focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                    <p class="text-[10px] text-slate-400 mt-1">Digits only (automatically strips spaces, + or dashes).</p>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="text-xs font-bold text-slate-700">Pre-Filled Greeting / Inquiry Message</label>
+                        <select onchange="applyMessagePreset(this.value)" class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">
+                            <option value="">Quick Presets...</option>
+                            <option value="Hello! I would like to inquire about your services and pricing.">Service Inquiry</option>
+                            <option value="Hi! I saw your digital business card and want to connect.">Networking Greeting</option>
+                            <option value="Assalam-o-Alaikum! Please share admission / course details.">School / Academy Info</option>
+                        </select>
+                    </div>
+                    <textarea id="wa-message" rows="3" oninput="syncAllOutputs()" class="w-full p-3 rounded-xl border border-slate-300 text-xs leading-relaxed focus:ring-2 focus:ring-teal-500 focus:outline-none"></textarea>
+                </div>
+
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">Generated WhatsApp Link</span>
+                    <input type="text" id="wa-generated-url" readonly class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[11px] font-mono text-teal-800 font-bold">
+                    <div class="flex gap-2 pt-1">
+                        <button type="button" onclick="copyWaUrl()" class="flex-1 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Copy Link</button>
+                        <a id="wa-test-link" href="#" target="_blank" class="flex-1 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold text-center">Test Chat &rarr;</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODE 2: DIGITAL BUSINESS CARD (VCARD) EDITOR -->
+            <div id="panel-vcard" class="hidden bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">Shareable Profile &amp; .VCF Contact</span>
+                        <h2 class="font-extrabold text-base text-slate-900 mt-0.5">Digital Business Card Editor</h2>
+                    </div>
+                    <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold">
+                        Avatar / Logo
+                        <input type="file" accept="image/*" onchange="handleCardAvatar(event)" class="hidden">
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Full Name *</label>
+                        <input type="text" id="vc-name" oninput="syncAllOutputs()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Job Title / Role</label>
+                        <input type="text" id="vc-title" oninput="syncAllOutputs()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Company / Organization</label>
+                        <input type="text" id="vc-company" oninput="syncAllOutputs()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Mobile / Phone</label>
+                        <input type="text" id="vc-phone" oninput="syncAllOutputs()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Email Address</label>
+                        <input type="email" id="vc-email" oninput="syncAllOutputs()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Website / LinkedIn URL</label>
+                        <input type="text" id="vc-website" oninput="syncAllOutputs()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Office Address / City</label>
+                        <input type="text" id="vc-address" oninput="syncAllOutputs()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Short Bio / Value Statement</label>
+                        <textarea id="vc-bio" rows="2" oninput="syncAllOutputs()" class="w-full p-2.5 rounded-xl border border-slate-300 text-xs"></textarea>
+                    </div>
+                </div>
+
+                <!-- Card Theme Color Selector -->
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1.5">Card Accent Theme</label>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="setCardTheme('teal')" class="w-7 h-7 rounded-full bg-teal-600 ring-2 ring-offset-2 ring-teal-600" title="Teal"></button>
+                        <button type="button" onclick="setCardTheme('indigo')" class="w-7 h-7 rounded-full bg-indigo-600" title="Indigo"></button>
+                        <button type="button" onclick="setCardTheme('slate')" class="w-7 h-7 rounded-full bg-slate-900" title="Slate Dark"></button>
+                        <button type="button" onclick="setCardTheme('amber')" class="w-7 h-7 rounded-full bg-amber-600" title="Amber Gold"></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODE 3: SAVED PROFILES VAULT -->
+            <div id="panel-saved" class="hidden bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+                <div class="border-b border-slate-100 pb-3">
+                    <h2 class="font-extrabold text-base text-slate-900">Saved Business Cards &amp; Links</h2>
+                    <p class="text-xs text-slate-500">Switch between saved profiles for team members, clients, or campaigns.</p>
+                </div>
+                <div id="saved-profiles-list" class="space-y-2.5">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+
+            <!-- QR Code Target & Color Customizer (Always Accessible Below) -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h3 class="font-extrabold text-sm text-slate-900 flex items-center gap-2">
+                        <i data-lucide="scan" class="w-4 h-4 text-teal-600"></i>
+                        <span>QR Code Target &amp; Styling</span>
+                    </h3>
+                    <select id="qr-target-mode" onchange="syncAllOutputs()" class="px-2.5 py-1 rounded-lg border border-slate-300 text-[11px] font-bold bg-slate-50">
+                        <option value="whatsapp">Encodes WhatsApp Link</option>
+                        <option value="website">Encodes Website / Link</option>
+                        <option value="vcard">Encodes vCard Contact Info</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 text-xs">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">QR Foreground Color</label>
+                        <input type="color" id="qr-fg-color" value="#0f172a" onchange="syncAllOutputs()" class="w-full h-9 rounded-lg border border-slate-300 cursor-pointer">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">QR Background Color</label>
+                        <input type="color" id="qr-bg-color" value="#ffffff" onchange="syncAllOutputs()" class="w-full h-9 rounded-lg border border-slate-300 cursor-pointer">
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ====================================================== -->
+        <!-- RIGHT PANEL: LIVE DIGITAL BUSINESS CARD + DOWNLOADABLE QR -->
+        <!-- ====================================================== -->
+        <div class="lg:col-span-7 space-y-5">
+
+            <!-- Printable / Shareable Digital Business Card -->
+            <div id="card-print-zone" class="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden">
+                <!-- Dynamic Card Banner -->
+                <div id="card-top-banner" class="bg-teal-700 text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <div id="card-avatar-box" class="w-16 h-16 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-2xl font-extrabold overflow-hidden shrink-0">
+                            <span id="card-initials">KA</span>
+                            <img id="card-avatar-img" src="" alt="Avatar" class="hidden w-full h-full object-cover">
+                        </div>
+                        <div>
+                            <span id="card-company-badge" class="text-[11px] font-extrabold uppercase tracking-wider text-teal-100 block">UKS Academy</span>
+                            <h1 id="card-name-display" class="text-xl sm:text-2xl font-extrabold leading-tight">Kazim Ali</h1>
+                            <p id="card-title-display" class="text-xs sm:text-sm font-medium text-white/90">Founder &amp; EdTech / SaaS Architect</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Body: Contact Details + Live Scannable QR Code -->
+                <div class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    <div class="md:col-span-7 space-y-3 text-xs text-slate-700">
+                        <p id="card-bio-display" class="text-slate-600 leading-relaxed italic border-l-2 border-teal-500 pl-3"></p>
+
+                        <div class="space-y-2 pt-1">
+                            <div class="flex items-center gap-2.5">
+                                <i data-lucide="phone" class="w-4 h-4 text-teal-600 shrink-0"></i>
+                                <span id="card-phone-display" class="font-mono font-bold text-slate-900"></span>
+                            </div>
+                            <div class="flex items-center gap-2.5">
+                                <i data-lucide="mail" class="w-4 h-4 text-teal-600 shrink-0"></i>
+                                <span id="card-email-display" class="font-medium text-slate-800"></span>
+                            </div>
+                            <div class="flex items-center gap-2.5">
+                                <i data-lucide="globe" class="w-4 h-4 text-teal-600 shrink-0"></i>
+                                <span id="card-website-display" class="font-semibold text-teal-700 break-all"></span>
+                            </div>
+                            <div class="flex items-center gap-2.5">
+                                <i data-lucide="map-pin" class="w-4 h-4 text-teal-600 shrink-0"></i>
+                                <span id="card-address-display" class="text-slate-600"></span>
+                            </div>
+                        </div>
+
+                        <!-- Instant Action Buttons -->
+                        <div class="no-print flex flex-wrap gap-2 pt-3">
+                            <a id="card-wa-cta" href="#" target="_blank" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs">
+                                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                                <span>Chat on WhatsApp</span>
+                            </a>
+                            <button type="button" onclick="downloadVCardFile()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5">
+                                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                                <span>Add Contact (.VCF)</span>
+                            </button>
+                            <button type="button" onclick="window.print()" class="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold">
+                                Print Card
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Scannable QR Code Panel -->
+                    <div class="md:col-span-5 flex flex-col items-center justify-center bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 text-center">
+                        <span id="qr-mode-caption" class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Scan for WhatsApp Chat</span>
+                        <div id="qrcode-render-box" class="p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs flex items-center justify-center"></div>
+                        <button type="button" onclick="downloadQrPng()" class="no-print w-full py-2 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+                            <i data-lucide="download" class="w-3.5 h-3.5 text-teal-600"></i>
+                            <span>Download QR Image (.PNG)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- ========================================================== -->
+    <!-- FREEMIUM / PRO PLAN MODAL                                  -->
+    <!-- ========================================================== -->
+    <div id="modal-plan" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-teal-600">UKS Academy Growth Suite</span>
+                    <h3 class="font-extrabold text-lg text-slate-900">Upgrade to Unlimited Identity Pro</h3>
+                </div>
+                <button type="button" onclick="closePlanModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div class="p-4 rounded-2xl border border-slate-200 space-y-2">
+                    <span class="font-extrabold text-slate-900 block">Free Starter</span>
+                    <p class="text-xl font-extrabold">$0 <span class="text-[11px] font-normal text-slate-500">/ forever</span></p>
+                    <ul class="text-slate-600 space-y-1 pt-2">
+                        <li>✓ Unlimited WhatsApp Links</li>
+                        <li>✓ Custom Color QR Downloads</li>
+                        <li>✓ .VCF Digital Business Cards</li>
+                        <li>✓ Up to 3 Saved Profiles</li>
+                    </ul>
+                </div>
+                <div class="p-4 rounded-2xl border-2 border-teal-600 bg-teal-50/40 space-y-2">
+                    <span class="font-extrabold text-teal-700 block">Identity Pro Unlimited</span>
+                    <p class="text-xl font-extrabold text-slate-900">$7 <span class="text-[11px] font-normal text-slate-500">/ month</span></p>
+                    <ul class="text-slate-700 space-y-1 pt-2">
+                        <li>✓ Unlimited Saved Card Profiles</li>
+                        <li>✓ All Accent Themes &amp; Branding</li>
+                        <li>✓ Instant Print &amp; .VCF Export</li>
+                        <li>✓ Priority Support &amp; Updates</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+                <label class="block text-[11px] font-bold text-slate-700">Activate UKS Identity Pro License Key:</label>
+                <div class="flex gap-2">
+                    <input type="text" id="inp-pro-key" placeholder="Enter key (e.g., UKS-CARD-2026)" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono uppercase">
+                    <button type="button" onclick="activateIdentityPro()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold">Activate</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="no-print fixed bottom-5 right-5 z-50 translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs font-bold flex items-center gap-2">
+            <i data-lucide="check-circle" class="w-4 h-4 text-teal-400"></i>
+            <span id="toast-msg">Copied</span>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // ==========================================================
+        // 1. STATE & STORAGE ARCHITECTURE
+        // ==========================================================
+        const STORAGE_KEY = 'uks_wa_qr_vcard_v1';
+        const FREE_PROFILE_LIMIT = 3;
+
+        const THEMES = {
+            teal: 'bg-teal-700 text-white',
+            indigo: 'bg-indigo-700 text-white',
+            slate: 'bg-slate-900 text-white',
+            amber: 'bg-amber-700 text-white'
+        };
+
+        let state = {
+            plan: 'free',
+            mode: 'whatsapp', // 'whatsapp' | 'vcard' | 'saved'
+            waPhone: '923004645751',
+            waMessage: 'Hello! I would like to learn more about UKS Academy tools and services.',
+            qrTarget: 'whatsapp', // 'whatsapp' | 'website' | 'vcard'
+            qrFg: '#0f172a',
+            qrBg: '#ffffff',
+            vcard: {
+                name: 'Kazim Ali',
+                title: 'Founder & SaaS / EdTech Builder',
+                company: 'UKS Academy',
+                phone: '+92 300 4645751',
+                email: 'kazimali020@gmail.com',
+                website: 'https://www.uksacademy.com',
+                address: 'Nankana Sahib / Lahore, Pakistan',
+                bio: 'Building practical assessment engines, career tools, and business utilities for schools, recruiters, and entrepreneurs.',
+                theme: 'teal',
+                avatarUrl: ''
+            },
+            savedProfiles: []
+        };
+
+        function showToast(msg) {
+            const box = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            box.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => box.classList.add('translate-y-20', 'opacity-0'), 3000);
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        function loadFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state = { ...state, ...parsed };
+                }
+            } catch (e) {}
+            populateInputs();
+            updatePlanBadge();
+            renderSavedProfiles();
+            syncAllOutputs();
+        }
+
+        // ==========================================================
+        // 2. INPUT SYNC, WHATSAPP URL & QR CODE RENDERING
+        // ==========================================================
+        function populateInputs() {
+            document.getElementById('wa-phone').value = state.waPhone;
+            document.getElementById('wa-message').value = state.waMessage;
+
+            document.getElementById('vc-name').value = state.vcard.name;
+            document.getElementById('vc-title').value = state.vcard.title;
+            document.getElementById('vc-company').value = state.vcard.company;
+            document.getElementById('vc-phone').value = state.vcard.phone;
+            document.getElementById('vc-email').value = state.vcard.email;
+            document.getElementById('vc-website').value = state.vcard.website;
+            document.getElementById('vc-address').value = state.vcard.address;
+            document.getElementById('vc-bio').value = state.vcard.bio;
+
+            document.getElementById('qr-target-mode').value = state.qrTarget;
+            document.getElementById('qr-fg-color').value = state.qrFg;
+            document.getElementById('qr-bg-color').value = state.qrBg;
+        }
+
+        function buildWhatsAppLink() {
+            const cleanDigits = (state.waPhone || '').replace(/\D/g, '');
+            const encodedMsg = encodeURIComponent(state.waMessage || '');
+            if (!cleanDigits) return 'https://wa.me/';
+            return encodedMsg ? `https://wa.me/${cleanDigits}?text=${encodedMsg}` : `https://wa.me/${cleanDigits}`;
+        }
+
+        function buildVCardString() {
+            const v = state.vcard;
+            return [
+                'BEGIN:VCARD',
+                'VERSION:3.0',
+                `FN:${v.name || ''}`,
+                `ORG:${v.company || ''}`,
+                `TITLE:${v.title || ''}`,
+                `TEL;TYPE=CELL:${v.phone || ''}`,
+                `EMAIL:${v.email || ''}`,
+                `URL:${v.website || ''}`,
+                `ADR;TYPE=WORK:;;${v.address || ''}`,
+                'END:VCARD'
+            ].join('\r\n');
+        }
+
+        function syncAllOutputs() {
+            state.waPhone = document.getElementById('wa-phone').value;
+            state.waMessage = document.getElementById('wa-message').value;
+
+            state.vcard.name = document.getElementById('vc-name').value;
+            state.vcard.title = document.getElementById('vc-title').value;
+            state.vcard.company = document.getElementById('vc-company').value;
+            state.vcard.phone = document.getElementById('vc-phone').value;
+            state.vcard.email = document.getElementById('vc-email').value;
+            state.vcard.website = document.getElementById('vc-website').value;
+            state.vcard.address = document.getElementById('vc-address').value;
+            state.vcard.bio = document.getElementById('vc-bio').value;
+
+            state.qrTarget = document.getElementById('qr-target-mode').value;
+            state.qrFg = document.getElementById('qr-fg-color').value;
+            state.qrBg = document.getElementById('qr-bg-color').value;
+
+            const waUrl = buildWhatsAppLink();
+            document.getElementById('wa-generated-url').value = waUrl;
+            document.getElementById('wa-test-link').href = waUrl;
+            document.getElementById('card-wa-cta').href = waUrl;
+
+            // Update Digital Business Card UI
+            const v = state.vcard;
+            document.getElementById('card-top-banner').className = `${THEMES[v.theme] || THEMES.teal} p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4`;
+            document.getElementById('card-company-badge').textContent = v.company || 'Organization';
+            document.getElementById('card-name-display').textContent = v.name || 'Your Name';
+            document.getElementById('card-title-display').textContent = v.title || 'Professional Title';
+            document.getElementById('card-bio-display').textContent = v.bio || '';
+            document.getElementById('card-phone-display').textContent = v.phone || '—';
+            document.getElementById('card-email-display').textContent = v.email || '—';
+            document.getElementById('card-website-display').textContent = v.website || '—';
+            document.getElementById('card-address-display').textContent = v.address || '—';
+
+            const parts = (v.name || 'UK').trim().split(/\s+/);
+            const initials = parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : (v.name || 'UK').slice(0, 2).toUpperCase();
+            document.getElementById('card-initials').textContent = initials;
+
+            const avatarImg = document.getElementById('card-avatar-img');
+            const initialsSpan = document.getElementById('card-initials');
+            if (v.avatarUrl) {
+                avatarImg.src = v.avatarUrl;
+                avatarImg.classList.remove('hidden');
+                initialsSpan.classList.add('hidden');
+            } else {
+                avatarImg.classList.add('hidden');
+                initialsSpan.classList.remove('hidden');
+            }
+
+            renderQRCode();
+            saveToStorage();
+        }
+
+        function renderQRCode() {
+            const box = document.getElementById('qrcode-render-box');
+            const caption = document.getElementById('qr-mode-caption');
+            box.innerHTML = '';
+
+            let payload = buildWhatsAppLink();
+            if (state.qrTarget === 'website') {
+                payload = state.vcard.website || 'https://www.uksacademy.com';
+                caption.textContent = 'Scan to Open Website';
+            } else if (state.qrTarget === 'vcard') {
+                payload = buildVCardString();
+                caption.textContent = 'Scan to Save Contact';
+            } else {
+                caption.textContent = 'Scan for WhatsApp Chat';
+            }
+
+            try {
+                new QRCode(box, {
+                    text: payload || 'https://www.uksacademy.com',
+                    width: 156,
+                    height: 156,
+                    colorDark: state.qrFg,
+                    colorLight: state.qrBg,
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } catch (e) {
+                box.textContent = 'QR Preview';
+            }
+        }
+
+        function downloadQrPng() {
+            const container = document.getElementById('qrcode-render-box');
+            const canvas = container.querySelector('canvas');
+            const img = container.querySelector('img');
+            const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : null);
+            if (!dataUrl) {
+                showToast('QR code not ready yet.');
+                return;
+            }
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = `${(state.vcard.name || 'uks_qr').toLowerCase().replace(/\s+/g, '_')}_qr.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('Downloaded QR Code (.PNG)!');
+        }
+
+        function downloadVCardFile() {
+            const vcfContent = buildVCardString();
+            const blob = new Blob([vcfContent], { type: 'text/vcard;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${(state.vcard.name || 'contact').toLowerCase().replace(/\s+/g, '_')}.vcf`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Downloaded .VCF Digital Contact Card!');
+        }
+
+        function copyWaUrl() {
+            const input = document.getElementById('wa-generated-url');
+            input.select();
+            document.execCommand('copy');
+            showToast('WhatsApp link copied!');
+        }
+
+        function applyMessagePreset(preset) {
+            if (!preset) return;
+            document.getElementById('wa-message').value = preset;
+            syncAllOutputs();
+        }
+
+        function setCardTheme(themeName) {
+            state.vcard.theme = themeName;
+            syncAllOutputs();
+        }
+
+        function handleCardAvatar(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            if (file.size > 1024 * 1024) {
+                showToast('Please choose an image under 1 MB.');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                state.vcard.avatarUrl = e.target.result;
+                syncAllOutputs();
+                showToast('Profile avatar updated!');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // ==========================================================
+        // 3. SAVED PROFILES VAULT
+        // ==========================================================
+        function saveCurrentCardProfile() {
+            if (state.plan !== 'pro' && state.savedProfiles.length >= FREE_PROFILE_LIMIT) {
+                openPlanModal();
+                showToast('Free plan allows up to 3 saved profiles. Upgrade to Identity Pro.');
+                return;
+            }
+            state.savedProfiles.unshift({
+                id: 'prof_' + Date.now(),
+                waPhone: state.waPhone,
+                waMessage: state.waMessage,
+                vcard: JSON.parse(JSON.stringify(state.vcard))
+            });
+            saveToStorage();
+            renderSavedProfiles();
+            showToast('Saved profile to vault!');
+        }
+
+        function renderSavedProfiles() {
+            document.getElementById('saved-cards-badge').textContent = state.savedProfiles.length;
+            const box = document.getElementById('saved-profiles-list');
+            if (state.savedProfiles.length === 0) {
+                box.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">No saved profiles yet. Click "+ Save Profile" in the top bar.</p>`;
+                return;
+            }
+            box.innerHTML = state.savedProfiles.map((p, idx) => `
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(p.vcard.name || 'Profile')}</p>
+                        <p class="text-[11px] text-slate-500 truncate">${escapeHtml(p.vcard.title)} • ${escapeHtml(p.vcard.company)}</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="loadSavedProfile(${idx})" class="px-3 py-1 rounded-lg bg-teal-600 text-white text-[11px] font-bold">Load</button>
+                        <button type="button" onclick="deleteSavedProfile(${idx})" class="text-rose-500 text-xs font-bold">✕</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadSavedProfile(idx) {
+            const p = state.savedProfiles[idx];
+            state.waPhone = p.waPhone;
+            state.waMessage = p.waMessage;
+            state.vcard = JSON.parse(JSON.stringify(p.vcard));
+            populateInputs();
+            syncAllOutputs();
+            switchStudioMode('vcard');
+            showToast(`Loaded ${state.vcard.name}`);
+        }
+
+        function deleteSavedProfile(idx) {
+            state.savedProfiles.splice(idx, 1);
+            saveToStorage();
+            renderSavedProfiles();
+        }
+
+        // ==========================================================
+        // 4. MODE TABS & PLAN CONTROLS
+        // ==========================================================
+        function switchStudioMode(mode) {
+            state.mode = mode;
+            ['whatsapp', 'vcard', 'saved'].forEach(m => {
+                document.getElementById(`panel-${m}`).classList.add('hidden');
+                document.getElementById(`mode-tab-${m}`).className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap';
+            });
+            document.getElementById(`panel-${mode}`).classList.remove('hidden');
+            document.getElementById(`mode-tab-${mode}`).className = 'px-3.5 py-1.5 rounded-lg bg-white text-teal-700 shadow-xs text-xs font-bold flex items-center gap-1.5 whitespace-nowrap';
+            saveToStorage();
+        }
+
+        function updatePlanBadge() {
+            const dot = document.getElementById('plan-dot');
+            const label = document.getElementById('plan-label');
+            if (state.plan === 'pro') {
+                dot.className = 'w-2 h-2 rounded-full bg-teal-600';
+                label.textContent = 'Identity Pro (Unlimited)';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                label.textContent = `Free Plan (${state.savedProfiles.length}/${FREE_PROFILE_LIMIT} Cards)`;
+            }
+        }
+
+        function openPlanModal() {
+            document.getElementById('modal-plan').classList.remove('hidden');
+        }
+        function closePlanModal() {
+            document.getElementById('modal-plan').classList.add('hidden');
+        }
+        function activateIdentityPro() {
+            const key = document.getElementById('inp-pro-key').value.trim().toUpperCase();
+            if (key.startsWith('UKS-') && key.length >= 8) {
+                state.plan = 'pro';
+                saveToStorage();
+                updatePlanBadge();
+                closePlanModal();
+                showToast('UKS Identity Pro Unlimited unlocked!');
+            } else {
+                showToast('Enter a valid UKS-XXXX-XXXX license key.');
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        window.onload = function () {
+            loadFromStorage();
+        };
+    </script>
+</body>
+</html>
+
+```
